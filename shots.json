@@ -1,5 +1,1 @@
-{"shots":[
- {"file":"screenshots/1-battle.jpg","url":"game/index.html?shot=battle&seed=221","note":"High Tide battle: hand, energy, enemy intents"},
- {"file":"screenshots/2-map.jpg","url":"game/index.html?shot=map&seed=221","note":"Branching map of 8 depths ending at the boss"},
- {"file":"screenshots/3-draft.jpg","url":"game/index.html?shot=draft&seed=221","note":"Victory card draft, pick 1 of 3"},
- {"file":"screenshots/4-boss.jpg","url":"game/index.html?shot=boss&seed=221","note":"Leviathan Librarian boss fight"}]}
+{"shots":[{"file":"screenshots/1-battle.jpg","note":"High Tide battle: hand, energy, enemy intents","url":"game/index.html?shot=battle&seed=221"},{"file":"screenshots/2-map.jpg","note":"Branching map of 8 depths ending at the boss","url":"game/index.html?shot=map&seed=221"},{"file":"screenshots/3-draft.jpg","note":"Victory card draft, pick 1 of 3","url":"game/index.html?shot=draft&seed=221"},{"file":"screenshots/4-boss.jpg","note":"Leviathan Librarian boss fight","url":"game/index.html?shot=boss&seed=221"}]}
