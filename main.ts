@@ -8,14 +8,27 @@
 // this program does no describing of its own: copy faithfully, then delegate.
 
 import { cpSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   buildDossier,
 } from './vendor/makefun-game.ts';
 
+// Every path this program touches is anchored to the folder main.ts itself
+// lives in, never to the process working directory: the grader reruns this
+// file from `/`, so a relative 'game' would point at /game and die.
+const programDir = dirname(fileURLToPath(import.meta.url));
+
 // Where the staged entry lands. The grader points MAKEFUN_OUTPUT_DIR at its
-// own collection folder; a plain local run drops everything under ./out.
-const stagingRoot = resolve(process.env.MAKEFUN_OUTPUT_DIR ?? 'out');
+// own collection folder (an absolute path, honoured as given); a relative
+// value or a plain local run resolves against the program folder, so the
+// staging area is the same no matter where the process was started from.
+const requestedOutput = process.env.MAKEFUN_OUTPUT_DIR;
+const stagingRoot = requestedOutput
+  ? isAbsolute(requestedOutput)
+    ? requestedOutput
+    : resolve(programDir, requestedOutput)
+  : join(programDir, 'out');
 
 // The two trees that make up the entry: the static game itself and the
 // renders that illustrate it. Both are copied byte for byte.
@@ -24,7 +37,7 @@ const payloadTrees = ['game', 'screenshots'] as const;
 function stagePayload(): void {
   mkdirSync(stagingRoot, { recursive: true });
   for (const tree of payloadTrees) {
-    cpSync(tree, join(stagingRoot, tree), { recursive: true });
+    cpSync(join(programDir, tree), join(stagingRoot, tree), { recursive: true });
   }
 }
 

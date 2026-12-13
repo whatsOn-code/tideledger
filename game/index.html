@@ -131,6 +131,21 @@ flex-direction:column;align-items:center;justify-content:center;gap:18px;padding
 .stats{display:flex;gap:34px;font-size:19px}.stats b{display:block;font-size:40px;color:var(--gold2)}
 #toast{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:#081826ee;border:1.5px solid var(--gold);
 color:#ffe9b0;border-radius:10px;padding:9px 20px;font-size:16.5px;z-index:60;display:none;box-shadow:0 10px 26px #000a}
+/* polish pass: readable intents, rarity-tinted card art, living tide gauge */
+.intent{box-shadow:0 4px 14px #000a;letter-spacing:.02em}
+.card .cart{background:radial-gradient(circle at 50% 32%,#2a7fa8,#0d2a40 78%)}
+.card.rare .cart{background:radial-gradient(circle at 50% 32%,#7a5cc9,#241243 78%)}
+.card.uncommon .cart{background:radial-gradient(circle at 50% 32%,#2a9dbf,#0b3049 78%)}
+.card:hover .cart{filter:brightness(1.18)}
+#tide .gauge{box-shadow:0 0 18px #2ec4b655,inset 0 2px 6px #000a}
+#tide .fill{background:linear-gradient(90deg,#1b7f8e,#7fe7d2,#b8fff2)}
+.hpbar i{box-shadow:inset 0 -3px 6px #0006,inset 0 3px 5px #fff5}
+.enemy .art{transition:filter .2s}
+.node{box-shadow:0 8px 20px #0009}
+h1.title{background:linear-gradient(180deg,#ffeec2,var(--gold2) 55%,#c98f2b);
+-webkit-background-clip:text;background-clip:text;color:transparent}
+#hand .card{transform-origin:50% 120%}
+#energy{animation:pulse 2.4s ease-in-out infinite}
 </style></head><body>
 <div id="app">
  <div class="bubbles" id="bubbles"></div>
@@ -227,6 +242,10 @@ const CARDS={
  moon:{name:'Moonlit Tide',icon:'🌕',type:'Skill',cost:1,rarity:'rare',draw:3,energy:1,exhaust:1,text:'Draw 3. Gain 1 Energy. Exhaust.'},
  leviathan:{name:'Leviathan Fang',icon:'🦷',type:'Attack',cost:2,rarity:'rare',dmg:18,text:'Deal 18 damage.'},
  aegis:{name:'Aegis of Tides',icon:'🛡️',type:'Skill',cost:2,rarity:'rare',block:10,draw:1,text:'Gain 10 Block. Draw 1.'},
+ lanternfish:{name:'Lanternfish Lure',icon:'🐠',type:'Attack',cost:1,rarity:'uncommon',dmg:5,draw:1,text:'Deal 5 damage. Draw 1.'},
+ undertow:{name:'Undertow',icon:'🌪️',type:'Attack',cost:2,rarity:'uncommon',dmg:4,all:1,vulnAll:1,text:'Deal 4 to ALL. ALL gain 1 Vulnerable.'},
+ secondwind:{name:'Second Wind',icon:'🍃',type:'Skill',cost:1,rarity:'uncommon',block:6,heal:5,text:'Gain 6 Block. Heal 5 HP.'},
+ maelstrom:{name:'Maelstrom',icon:'🌀',type:'Attack',cost:3,rarity:'rare',dmg:11,all:1,weakAll:2,text:'Deal 11 to ALL. ALL gain 2 Weak.'},
 };
 const DRAFT_POOL=Object.keys(CARDS).filter(k=>CARDS[k].rarity!=='starter');
 function cardInst(id,up){return{id,up:!!up}}
@@ -253,7 +272,9 @@ const ENEMIES={
  angler:{name:'Margin Angler',icon:'🐡',hp:[34,42],moves:[{k:'atk',v:11},{k:'vuln',v:1},{k:'atk',v:7,hits:2}]},
  golem:{name:'Catalogue Golem',icon:'🗿',hp:[52,60],moves:[{k:'atk',v:13},{k:'block',v:14},{k:'str',v:2},{k:'atk',v:9,hits:2}]},
  siren:{name:'Errata Siren',icon:'🧜‍♀️',hp:[40,48],moves:[{k:'weak',v:2},{k:'atk',v:10},{k:'blight',v:3},{k:'atk',v:14}]},
- boss:{name:'Leviathan Librarian',icon:'🐋',hp:[150,150],moves:[{k:'atk',v:14},{k:'str',v:2},{k:'atk',v:8,hits:3},{k:'block',v:20},{k:'atk',v:20}]},
+ mimic:{name:'Overdue Mimic',icon:'🧰',hp:[38,46],moves:[{k:'atk',v:9},{k:'block',v:12},{k:'atk',v:6,hits:2}]},
+ jellyqueen:{name:'Jellyfish Queen',icon:'🪼',hp:[42,50],moves:[{k:'blight',v:3},{k:'atk',v:12},{k:'weak',v:2},{k:'atk',v:7,hits:2}]},
+ boss:{name:'Leviathan Librarian',icon:'🐋',hp:[138,138],moves:[{k:'atk',v:13},{k:'str',v:2},{k:'atk',v:8,hits:3},{k:'block',v:20},{k:'atk',v:18}]},
 };
 const RELICS=[
  {id:'compass',icon:'🧭',name:'Brass Compass',desc:'Start each battle with 6 Block.'},
@@ -262,6 +283,7 @@ const RELICS=[
  {id:'coin',icon:'🪙',name:'Sunken Doubloon',desc:'+75 gold now, +10 after fights.'},
  {id:'fang',icon:'🦈',name:'Shark Fang',desc:'Start each battle with 1 Strength.'},
  {id:'bell',icon:'🔔',name:'Tide Bell',desc:'First turn each battle: +1 Energy.'},
+ {id:'tidegem',icon:'💎',name:'Tide Gem',desc:'Your attacks deal +1 damage per hit.'},
 ];
 const EVENTS=[
  {title:'The Sunken Vending Machine',body:'A brass machine hums in the dark. One slot still glows.',
@@ -276,6 +298,10 @@ const EVENTS=[
   choices:[{t:'Pay 40 gold',fn:()=>{if(G.gold<40)return toast('Not enough gold.');G.gold-=40;heal(16,'A smooth crossing. +16 HP.');}},
            {t:'Give a memory (remove a card)',fn:()=>removeCardFlow()},
            {t:'Swim',fn:()=>hurt(8,'Cold. Very cold. -8 HP.')} ]},
+ {title:'The Singing Pearl',body:'A pearl the size of a fist hums a tune you almost remember.',
+  choices:[{t:'Listen closely',fn:()=>{heal(8,'The song mends you. +8 HP.');gainCard(pick(DRAFT_POOL));}},
+           {t:'Pry it open',fn:()=>rng()<.6?gainGold(70,'Inside: a smaller, richer pearl. +70 gold.'):hurt(7,'It screams. -7 HP.')},
+           {t:'Leave it singing',fn:()=>toast('The tune follows you for a while.')} ]},
 ];
 /* ---------- run state ---------- */
 let G=null;
@@ -341,9 +367,9 @@ function enterNode(id){const n=nodeById(id);G.node=id;G.depth=n.depth+1;updateTo
  else eventScreen();}
 function finishNode(){const n=nodeById(G.node);if(n)n.done=true;hideOverlay();renderMap()}
 function pickFight(elite){const d=G.depth;
- if(elite)return d>=6?[pick(['golem','siren'])]:[pick(['golem','angler','siren'])];
- const pool=d<=2?['crab','eel','urchin']:d<=5?['crab','eel','scribe','urchin','angler']:
-            ['scribe','angler','urchin','eel'];
+ if(elite)return d>=6?[pick(['golem','siren','jellyqueen'])]:[pick(['golem','angler','siren','mimic'])];
+ const pool=d<=2?['crab','eel','urchin']:d<=5?['crab','eel','scribe','urchin','angler','mimic']:
+            ['scribe','angler','urchin','eel','mimic','jellyqueen'];
  return rng()<.45?[pick(pool),pick(pool)]:[pick(pool)];}
 </script>
 <script>
@@ -371,9 +397,9 @@ function startTurn(){B.turn++;G.stats.turns++;B.busy=false;
  renderBattle();checkEnd();}
 function intentText(e){const m=e.moves[e.mi];
  if(m.k==='atk'){let v=m.v+e.str;if(e.weak>0)v=Math.floor(v*.75);
-  return '⚔️ '+(m.hits?v+'×'+m.hits:v);}
- if(m.k==='block')return '🛡️ '+m.v;if(m.k==='str')return '💪 +'+m.v;
- if(m.k==='weak')return '🌀 Weak';if(m.k==='vuln')return '🎯 Vuln';
+  return '⚔️ Attack '+(m.hits?v+'×'+m.hits:v);}
+ if(m.k==='block')return '🛡️ Block '+m.v;if(m.k==='str')return '💪 Strength +'+m.v;
+ if(m.k==='weak')return '🌀 Weak '+m.v;if(m.k==='vuln')return '🎯 Vulnerable '+m.v;
  if(m.k==='blight')return '☠️ Blight '+m.v;return '?'}
 function statusChips(o,isHero){let s='';
  if(o.block>0)s+='<span class="st good">🛡️ '+o.block+'</span>';
@@ -415,7 +441,8 @@ function renderBattle(){if(!B)return;updateTop();
  $('pile-discard').querySelector('b').textContent=B.discard.length;
  $('hand').innerHTML=B.hand.map((c,i)=>cardHTML(c,i)).join('');
  document.querySelectorAll('#hand .card').forEach(el=>el.onclick=()=>playCard(+el.dataset.i));
- $('endturn').disabled=B.busy||B.over;}
+ $('endturn').disabled=B.busy||B.over;
+ $('endturn').textContent='End Turn ⏭ '+(B.high?'→ Low Tide':'→ High Tide');}
 function cardHTML(c,i){const d=cardDef(c);
  const playable=B&&!B.busy&&d.cost<=B.energy;
  return '<div class="card '+d.rarity+(playable?'':' unplayable')+'" data-i="'+i+'">'+
@@ -437,7 +464,7 @@ function playCard(i){if(!B||B.busy||B.over)return;const c=B.hand[i];if(!c)return
  const targets=d.all?B.enemies.slice():[B.enemies[B.sel]||B.enemies[0]];
  if(d.dmg){const hits=d.hits||1;
   for(const e of targets)for(let h=0;h<hits;h++){
-   let v=d.dmg+B.str+(B.high?2:0);if(B.weak>0)v=Math.floor(v*.75);
+   let v=d.dmg+B.str+(B.high?2:0)+(hasRelic('tidegem')?1:0);if(B.weak>0)v=Math.floor(v*.75);
    const dealt=damageEnemy(e,v);
    const el=document.querySelectorAll('.enemy')[B.enemies.indexOf(e)];
    floatText(el,'-'+dealt,'hurt');if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');}}
@@ -447,6 +474,9 @@ function playCard(i){if(!B||B.busy||B.over)return;const c=B.hand[i];if(!c)return
  if(d.vuln)for(const e of targets)e.vuln+=d.vuln;
  if(d.weak)for(const e of targets)e.weak+=d.weak;
  if(d.weakAll)for(const e of B.enemies)e.weak+=d.weakAll;
+ if(d.vulnAll)for(const e of B.enemies)e.vuln+=d.vulnAll;
+ if(d.heal){G.hp=clamp(G.hp+d.heal,0,G.maxhp);
+  floatText($('hero'),'+'+d.heal+' ❤','heal');log(d.name+': healed '+d.heal+'.');}
  if(d.blight)for(const e of targets)e.blight+=d.blight;
  if(d.str){B.str+=d.str;log('Strength +'+d.str+'.');}
  if(d.energy)B.energy+=d.energy;
@@ -485,8 +515,13 @@ function hideOverlay(){$('ovl').classList.remove('on')}
 function battleWon(){const gold=ri(18,30)+(B.elite?25:0)+(hasRelic('coin')?10:0);
  gainGold(gold);
  if(B.boss){gameOver(true);return}
- const choices=[];const pool=shuffle(DRAFT_POOL.slice());
- for(let i=0;i<3;i++)choices.push(pool[i]);
+ const choices=[];const pool=DRAFT_POOL.slice();
+ /* rarity-weighted draft: commons show up often, rares feel like treasure */
+ while(choices.length<3&&pool.length){
+  const weights=pool.map(id=>CARDS[id].rarity==='rare'?1:CARDS[id].rarity==='uncommon'?3:6);
+  let roll=rng()*weights.reduce((a,b)=>a+b,0),idx=0;
+  while(roll>weights[idx]){roll-=weights[idx];idx++}
+  choices.push(pool.splice(idx,1)[0]);}
  let relicHTML='';
  if(B.elite){const avail=RELICS.filter(r=>!hasRelic(r.id));
   if(avail.length){const r=pick(avail);G.relics.push(r);
